@@ -46,3 +46,10 @@ test-genai.ts
 
 
 promptwars_guidelines.md
+
+# firebase
+.firebase/
+firebase-debug.log
+firebase.json
+.firebaserc
+.npmrc

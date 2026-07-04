@@ -53,7 +53,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (err: unknown) {
     if (isAppError(err)) {
-      // @ts-expect-error - details might exist on ValidationError
       return NextResponse.json(
         { error: err.message, details: "details" in err ? err.details : undefined },
         { status: err.statusCode }

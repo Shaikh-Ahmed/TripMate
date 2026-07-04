@@ -2,6 +2,18 @@ import { DiscoverInput, DiscoverOutput } from "../types";
 import { logInfo, logError } from "./logger";
 import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import fs from "fs";
+import path from "path";
+import os from "os";
+
+// Vercel deployment support: write GCP credentials from env to a temp file
+if (process.env.GCP_KEY_JSON) {
+  const tmpPath = path.join(os.tmpdir(), "gcp-key.json");
+  if (!fs.existsSync(tmpPath)) {
+    fs.writeFileSync(tmpPath, process.env.GCP_KEY_JSON);
+  }
+  process.env.GOOGLE_APPLICATION_CREDENTIALS = tmpPath;
+}
 
 // Initialize Firebase Admin for real Firestore caching
 let db: FirebaseFirestore.Firestore | null = null;
