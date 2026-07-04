@@ -1,0 +1,7 @@
+.next
+out
+build
+node_modules
+.firebase
+test-cache.js
+test-firestore.js
