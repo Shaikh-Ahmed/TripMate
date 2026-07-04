@@ -36,7 +36,8 @@ export async function runDiscoverWorkflow(input: DiscoverInput): Promise<Discove
     ]);
 
     // 3. Extract JSON from responses
-    const extractJson = (response: import("@google/genai").GenerateContentResponse) => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const extractJson = (response: any) => {
       const text = response.text;
       try {
         return JSON.parse(text);
