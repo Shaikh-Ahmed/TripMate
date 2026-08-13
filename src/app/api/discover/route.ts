@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 4. Call AI / external service (Google ADK / Vertex AI Workflow)
+    // 4. Fan out three specialized prompts to Vertex AI in parallel, then merge
     const result = await runDiscoverWorkflow(parsed.data);
 
     // 5. Validate AI output with Zod (AI can return garbage)
