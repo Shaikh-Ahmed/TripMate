@@ -1,8 +1,8 @@
-# TripMate — Project Dossier
+# OffBeat — Project Dossier
 
 A reference for writing resume bullets and answering interview questions about this project. **Every number here is traceable to a file in the repo.** Nothing is rounded up, and the limitations section is deliberate — being the person who already knows their system's weak points is worth more in an interview than a longer feature list.
 
-**Repo:** https://github.com/Shaikh-Ahmed/TripMate
+**Repo:** https://github.com/Shaikh-Ahmed/OffBeat
 **Role:** Sole developer — architecture, implementation, and deployment
 **Context:** PromptWars hackathon (Build with AI, Google for Developers)
 
@@ -14,13 +14,17 @@ A reference for writing resume bullets and answering interview questions about t
 
 ## The problem
 
-Planning culturally authentic travel means cross-referencing attraction lists, local history, and event calendars across a dozen tabs — an hours-long task. Generic AI chat helps a bit but returns unstructured prose you can't render, click, or trust. TripMate takes two inputs (a destination and a mood, e.g. "Kyoto" + "traditional") and returns structured, schema-validated, immediately actionable output: places with map links, stories with historical context, and events with calendar links.
+Planning culturally authentic travel means cross-referencing attraction lists, local history, and event calendars across a dozen tabs — an hours-long task. Generic AI chat helps a bit but returns unstructured prose you can't render, click, or trust. OffBeat takes two inputs (a destination and a mood, e.g. "Kyoto" + "traditional") and returns structured, schema-validated, immediately actionable output: places with map links, stories with historical context, and events with calendar links.
+
+The name states the thesis: the target isn't the top-ten list, it's the find you'd otherwise miss. That intent is encoded in the data model, not just the branding — `isOffTheBeatenPath` on every attraction, `authenticityScore` on every event.
 
 ---
 
 ## Architecture
 
-The interesting decision is that "multi-agent" here means **three independent specialists running concurrently**, not a chain. Because none of the three prompts depends on another's output, they're issued in a single `Promise.all` — total latency is the slowest single call rather than the sum of three. A sequential implementation would be roughly 3x slower for identical output.
+**Be precise about what this is: a workflow, not an agent system.** There are no agents here — nothing uses tools, carries state between steps, or decides its own next move. The control flow is fixed in TypeScript at compile time. What it does is fan out three independent prompts and merge the results, which is the *parallelization* pattern.
+
+The decision worth defending is the fan-out itself. Because none of the three prompts depends on another's output, there is nothing to serialize on, so all three are issued in a single `Promise.all` — total latency is the slowest single call rather than the sum of three. A sequential implementation would be roughly 3x slower for identical output.
 
 ```
 Client (React 19)
@@ -120,7 +124,7 @@ Skip link, `htmlFor`-bound labels on every input, `aria-live="polite"` + `aria-a
 
 Pick two or three. The first is the strongest if you only use one.
 
-> **TripMate — AI Travel Itinerary Planner** · Next.js 16, React 19, TypeScript, Vertex AI, Firestore
+> **OffBeat — AI Travel Itinerary Planner** · Next.js 16, React 19, TypeScript, Vertex AI, Firestore
 > - Built a full-stack AI planner that dispatches **3 specialized Gemini 2.5 Flash prompts concurrently** via `Promise.all`, cutting response latency to the slowest single call instead of the sum of three sequential calls.
 > - Designed a **deterministic Firestore cache** keyed on a SHA-256 of normalized input (sorted keys, case- and whitespace-insensitive), collapsing semantically identical queries to one entry and eliminating repeat model spend; cache failures degrade gracefully instead of failing the request.
 > - Hardened the AI boundary with **prompt-injection sanitization**, **Zod schema validation on both the request and the model's response**, an edge rate limiter (10 req/min/IP), and **8 security headers including a scoped CSP**.
@@ -134,8 +138,11 @@ Pick two or three. The first is the strongest if you only use one.
 
 ## Interview prep
 
-**"Why is this multi-agent rather than one big prompt?"**
-Three narrow prompts each with a small, strict output schema produce more reliable structured JSON than one prompt juggling three schemas at once. It also isolates failure — a malformed events payload doesn't corrupt the attractions. And since they're independent, specialization costs nothing in latency because they run concurrently.
+**"Is this multi-agent?"**
+No, and it's worth saying so plainly. These are three prompts, not agents — no tool use, no memory across turns, no step deciding what happens next. It's a parallelized workflow with hardcoded control flow. The distinction that matters is workflow (LLM calls arranged by predefined code) versus agent (an LLM directing its own process); this is firmly the former.
+
+**"Then why three prompts rather than one?"**
+Three narrow prompts, each with a small strict output schema, produce more reliable structured JSON than one prompt juggling three schemas at once. And because they're independent, that specialization is free in latency — they run concurrently. What it does *not* currently buy is failure isolation: `Promise.all` is all-or-nothing, so a malformed events payload discards the successful attractions and stories too. `Promise.allSettled` would fix that and is the first change I'd make.
 
 **"How does the caching work?"** *(answer in two sentences — the doc this was built from flags this as a question judges ask)*
 I hash the user's normalized input with SHA-256 and use that as a Firestore document ID. On a request I check for that document, return it if it's under seven days old, and otherwise call the model and write the result back.
@@ -157,6 +164,7 @@ Stated plainly, because being asked about a weakness you've already named reads 
 
 - **Rate limiter is per-instance.** `middleware.ts` keeps counters in a module-level `Map`, so each server instance enforces its own budget. Correct for single-instance deployment; needs a shared store to hold under autoscaling.
 - **No retry or backoff on model calls.** A transient Vertex AI error becomes a 502 rather than being retried.
+- **Fan-out is all-or-nothing.** `Promise.all` rejects as soon as any one of the three calls fails, so two successful sections are thrown away along with the failed one. `Promise.allSettled` would let the response degrade to whatever succeeded instead of failing outright.
 - **No streaming.** The client waits for all three prompts. Streaming attractions first would make the perceived wait much shorter.
 - **Dependency CVEs.** `npm audit` currently reports 13 advisories (7 high, 6 moderate), all transitive through `firebase-admin → @google-cloud/storage → retry-request → teeny-request`. Not exploitable through this app's code paths, but worth resolving before calling the project production-ready.
 - **Test coverage is narrow by design.** 7 tests cover the two pure functions where a silent regression would be most costly. Route handlers, components, and the orchestrator are untested — an honest next step, not a claim of thoroughness.

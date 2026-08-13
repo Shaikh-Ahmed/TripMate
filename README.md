@@ -1,16 +1,18 @@
-# 🗺️ TripMate — Multi-Agent AI Travel Itinerary Planner
+# 🗺️ OffBeat — AI Travel Itinerary Planner
 
-TripMate turns a destination and a mood into a cultural itinerary in about ten seconds. Instead of one slow prompt trying to do everything, it dispatches three specialized prompts to Google's `gemini-2.5-flash` **concurrently** on Vertex AI — one for places, one for stories, one for events — then validates and merges the results.
+OffBeat turns a destination and a mood into a cultural itinerary in about ten seconds. Instead of one slow prompt trying to do everything, it dispatches three specialized prompts to Google's `gemini-2.5-flash` **concurrently** on Vertex AI — one for places, one for stories, one for events — then validates and merges the results.
+
+The name is the product thesis: the goal isn't the top-ten list every other planner returns, it's the off-the-beaten-path find. Every attraction is explicitly flagged mainstream or hidden gem, and every event carries an authenticity score.
 
 Built for the **PromptWars** hackathon (Build with AI, Google for Developers), with an emphasis on the things that survive a code review: input sanitization, validation at both trust boundaries, deterministic caching, and rate limiting.
 
-**Repo:** https://github.com/Shaikh-Ahmed/TripMate
+**Repo:** https://github.com/Shaikh-Ahmed/OffBeat
 
 ---
 
 ## ✨ Features
 
-- **⚡ Parallel prompt orchestration** — three specialized prompts run through a single `Promise.all` against `gemini-2.5-flash`, so total latency is the slowest call, not the sum of three.
+- **⚡ Parallel fan-out** — three specialized prompts are dispatched concurrently to `gemini-2.5-flash` and their results merged into one itinerary, so total latency is the slowest single call rather than the sum of three. This is a fixed workflow, not an agent system: no tool use, no inter-step state, nothing choosing its own next move.
   - **🏛️ Attractions** — 3 points of interest, each flagged as mainstream or off-the-beaten-path
   - **🎭 Stories** — 2 narrative pieces on local heritage and historical significance
   - **📅 Events** — 3 local experiences, each with a 1-10 authenticity score

@@ -19,7 +19,7 @@ export async function runDiscoverWorkflow(input: DiscoverInput): Promise<Discove
       vertexai: true,
     });
 
-    logInfo("Starting Multi-Agent Workflow", { destination: input.destination });
+    logInfo("Starting parallel prompt workflow", { destination: input.destination });
 
     // 1. Prepare prompts for the three specialized agents
     const pAttractions = buildAttractionPrompt(input);
@@ -28,7 +28,8 @@ export async function runDiscoverWorkflow(input: DiscoverInput): Promise<Discove
 
     const config = { responseMimeType: "application/json" };
 
-    // 2. Execute agents in parallel (Workflow Orchestration)
+    // 2. Fan out all three prompts concurrently. Note: Promise.all is
+    //    all-or-nothing - one rejection discards the other two results.
     const [resAttractions, resStories, resEvents] = await Promise.all([
       ai.models.generateContent({ model: model, contents: pAttractions, config }),
       ai.models.generateContent({ model: model, contents: pStories, config }),

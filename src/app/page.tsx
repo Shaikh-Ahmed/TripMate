@@ -64,7 +64,7 @@ export default function Home() {
             </h1>
             <p className="mx-auto max-w-2xl text-lg text-indigo-100/80 sm:text-xl">
               Planning authentic travel takes hours. We do it in 10 seconds.
-              Tell us where and your vibe, and our multi-agent AI builds your perfect cultural itinerary.
+              Tell us where and your vibe, and our AI builds your perfect cultural itinerary.
             </p>
           </div>
 

@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Destination Discovery & Cultural Experiences",
+  title: "OffBeat — Destination Discovery & Cultural Experiences",
   description:
-    "Tell us where you're going and your vibe, and our multi-agent AI builds a cultural itinerary - attractions, heritage stories, and local events - in about 10 seconds.",
+    "Tell us where you're going and your vibe, and our AI builds a cultural itinerary - hidden-gem attractions, heritage stories, and authentic local events - in about 10 seconds.",
 };
 
 export default function RootLayout({
